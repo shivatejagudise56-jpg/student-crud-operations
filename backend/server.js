@@ -56,12 +56,22 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ message: "Internal server error" });
 });
 
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log("MongoDB connected");
-    app.listen(PORT, () => console.log(`API listening on port ${PORT}`));
-  })
-  .catch((error) => {
-    console.error("MongoDB connection failed:", error.message);
-    process.exit(1);
-  });
+async function startServer() {
+  const maxAttempts = 5;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
+      console.log(`MongoDB connected (${mongoose.connection.name})`);
+      app.listen(PORT, () => console.log(`API listening on port ${PORT}`));
+      return;
+    } catch (error) {
+      console.error(`MongoDB connection attempt ${attempt}/${maxAttempts} failed:`, error.message);
+      if (attempt === maxAttempts) {
+        process.exit(1);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+}
+
+startServer();
