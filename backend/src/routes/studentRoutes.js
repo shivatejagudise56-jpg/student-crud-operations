@@ -16,15 +16,20 @@ function validateStudent(body) {
   return null;
 }
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 // READ all students; optional ?search= term
 router.get("/", async (req, res, next) => {
   try {
     const search = String(req.query.search || "").trim();
-    const filter = search ? {
+    const escapedSearch = search ? escapeRegex(search) : "";
+    const filter = escapedSearch ? {
       $or: [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-        { course: { $regex: search, $options: "i" } }
+        { name: { $regex: escapedSearch, $options: "i" } },
+        { email: { $regex: escapedSearch, $options: "i" } },
+        { course: { $regex: escapedSearch, $options: "i" } }
       ]
     } : {};
     const students = await Student.find(filter).sort({ createdAt: -1 });
